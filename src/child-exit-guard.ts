@@ -44,7 +44,7 @@ export function buildChildGuardMessage(children: readonly GuardChild[]): UserMes
     'Direct subagent work is still running, so the turn cannot end yet:',
     ...children.map(lineOf),
     '',
-    'Wait for running subagents with wait_subagent (use send_message only to give one new information or a correction). '
+    'Wait for running subagents with wait_agent (use send_message only to give one new information or a correction). '
       + 'Finish only after every running child is handled, or wait for the user to interrupt.',
   ].join('\n')
   return {

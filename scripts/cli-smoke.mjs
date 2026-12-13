@@ -6,10 +6,10 @@
  * real host tools, including an in-process host reboot on the same
  * profile/DSH_HOME:
  *
- *   create → wait_subagent → (flush + dispose the host fiber) → boot again in
+ *   create → wait_agent → (flush + dispose the host fiber) → boot again in
  *   this same process on the same profile → resume the parent Agent →
- *   send_message (cold CLI resume) → wait_subagent → send_message again →
- *   interrupt_agent → wait_subagent
+ *   send_message (cold CLI resume) → wait_agent → send_message again →
+ *   interrupt_agent → wait_agent
  *
  * The reboot leg is the in-repo reopen evidence: the CLI identity KV
  * (`apollo_cli_<hash>` per-record JSON under the temp DSH_HOME) is reopened by
@@ -51,6 +51,7 @@ const hostRequire = createRequire(join(dsh, 'package.json'))
 // npm installs the host's runtime peers under dsh/node_modules; pnpm may hoist
 // them beside dsh. Resolve the real directory instead of assuming one layout.
 const hostPeerRoot = dirname(dirname(hostRequire.resolve('@deepseek-ai/dsh-web-app/package.json')))
+const { ToolStep } = await import(pathToFileURL(join(hostPeerRoot, 'dsh-tools/lib/pipeline.js')))
 const A = await import(pathToFileURL(join(hostPeerRoot, 'dsh-app-boot/lib/index.js')))
 const { PROFILE_TEMPLATES } = await import(pathToFileURL(join(hostPeerRoot, 'dsh-official-bundles/lib/index.js')))
 const dir = A.resolveProfileDir('it', home)
@@ -79,6 +80,8 @@ await writeFile(join(dir, 'cordis.patch.yml'), JSON.stringify([
   { id: 'headless-runner', disabled: true },
   { id: 'sandbox-policy', inject: [], config: { mode: 'workspace-write', workspaceRoot: home, additionalWritableRoots: [] } },
   { id: 'credentials', disabled: false, config: { watch: false } },
+  // The base template disables interrupt_agent; enable it for this smoke.
+  { insert: [{ id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control', config: { interrupt: true } }] },
   { id: 'dsh-better-subagent', config: { subagents: { global: true, [cli]: backend } } },
 ]))
 
@@ -106,15 +109,12 @@ let agent
 const call = async (name, args) => {
   assert.ok(ctx.tools.get(name, agent), `${name} must be visible`)
   const signal = new AbortController().signal
-  const toolSet = await ctx.tools.resolve({ agent, modelSelection: agent.model.current(), signal })
-  let result
-  try {
-    const batch = await ctx.tools.execute({
-      calls: [{ type: 'tool-call', id: randomUUID(), name, arguments: JSON.stringify(args) }],
-      agent, signal, toolSet,
-    })
-    result = batch.results[0].result
-  } finally { toolSet.dispose() }
+  const toolStep = ToolStep.capture(ctx.tools, agent)
+  const batch = await ctx.tools.execute({
+    calls: [{ type: 'tool-call', id: randomUUID(), name, arguments: JSON.stringify(args) }],
+    agent, signal, toolStep,
+  })
+  const result = batch.results[0].result
   assert.equal(result.isError, false, `${name} failed: ${JSON.stringify(result.error ?? result.content)}`)
   return result.value
 }
@@ -123,7 +123,7 @@ async function boot() {
   const resolvedProfile = A.loadProfile('dsh', 'it', join(dir, 'package.json'), home)
   assert.deepEqual(resolvedProfile.skippedBundles, [])
   assert.equal(resolvedProfile.layers.find((layer) => layer.packageName === packageName)?.packageDir, plugin, 'load the isolated copied plugin, never an ancestor checkout')
-  assert.equal(JSON.parse(await readFile(join(plugin, 'package.json'), 'utf8')).version, '0.5.8')
+  assert.equal(JSON.parse(await readFile(join(plugin, 'package.json'), 'utf8')).version, '0.5.9')
   assert.equal(JSON.parse(await readFile(join(dsh, 'package.json'), 'utf8')).version, '0.3.0-rc.1')
   const booted = await runProfile({ profile: 'it', resolvedProfile, patchFiles: [], args: [], environment: A.loadLayeredEnv('dsh') })
   ctx = booted.ctx
@@ -157,8 +157,8 @@ try {
   const childId = (await ctx.subagents.listDescendants(agent.id))
     .filter((entry) => entry.kind === 'child' && entry.depth === 1).at(-1)?.id
   assert.ok(childId, 'the CLI child is visible in the parent catalog')
-  const firstWait = await call('wait_subagent', { subagent_id: [childId] })
-  assert.match(firstWait, new RegExp(`subagent ${childId} done \\(completed\\)`))
+  const firstWait = await call('wait_agent', { timeout_ms: 30_000 })
+  assert.equal(firstWait.timedOut, false, 'the first CLI turn ends the wait')
   await agent.whenIdle()
 
   // The durable identity lives in the real per-record JSON store.
@@ -188,8 +188,8 @@ try {
 
   // 3) continue the same durable child after the in-process reboot (cold CLI resume).
   await call('send_message', { agent: childName, message: 'Reply with exactly the text: SMOKE TWO' })
-  const secondWait = await call('wait_subagent', { subagent_id: [childId] })
-  assert.match(secondWait, new RegExp(`subagent ${childId} done \\(completed\\)`))
+  const secondWait = await call('wait_agent', { timeout_ms: 30_000 })
+  assert.equal(secondWait.timedOut, false, 'the cold-resumed turn ends the wait')
   await agent.whenIdle()
   assert.equal(
     /"remoteId":\s*"([^"]+)"/.exec(await readFile(recordPath, 'utf8'))?.[1],
@@ -205,8 +205,8 @@ try {
   }
   assert.equal(ctx.agents.get(childId)?.status, 'running', 'child must be running before interrupt')
   await call('interrupt_agent', { agent: childName })
-  const interruptedWait = await call('wait_subagent', { subagent_id: [childId] })
-  assert.match(interruptedWait, new RegExp(`subagent ${childId} done \\(aborted\\)`))
+  const interruptedWait = await call('wait_agent', { timeout_ms: 30_000 })
+  assert.equal(interruptedWait.timedOut, false, 'the interrupted turn settles into input')
 
   const result = {
     passed: true,

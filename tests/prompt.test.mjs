@@ -119,22 +119,23 @@ test('delegation.prompt: false removes the section everywhere and defaults back 
   })
 })
 
-test('waiting discipline: wait_subagent blocks, send_message never nudges, timeouts are not failures', async () => {
+test('waiting discipline: wait_agent blocks on completion input, send_message never nudges, timeouts are not failures', async () => {
   await withConfig(undefined, undefined, async () => {
     const ctx = makeCtx()
     for (const preset of ['eng', 'eng-ptc', 'standard']) {
       const text = textOf(ctx.create({ preset }), 'better-subagent:delegation')
-      // Waiting is the wait tool's job, and it must block rather than poll.
-      assert.match(text, /Waiting for delegated subagents is done with wait_subagent only/)
-      assert.match(text, /single wait_subagent call and let it block/)
-      assert.match(text, /Do not end the turn to wait for a notification/)
+      // Waiting is the official wait tool's job, and it must block rather than poll.
+      assert.match(text, /Waiting for delegated subagents is done with wait_agent/)
+      assert.match(text, /blocks until new input[^\n]*completion notice/)
+      assert.match(text, /ending the turn is also fine/)
+      assert.match(text, /wait_agent takes only timeout_ms/)
       // send_message is for new information only.
       assert.match(text, /send_message is for new information or a correction/)
       assert.match(text, /never for asking about progress, nudging, or checking in/)
       assert.match(text, /Do not poll list_agents in place of waiting/)
       assert.match(text, /do not interrupt_agent a normally running subagent/)
       // A timeout is not a failure signal.
-      assert.match(text, /wait_subagent timeout[^:\n]*still running[^:\n]*not a failure/)
+      assert.match(text, /wait_agent timeout[^:\n]*still running[^:\n]*not a failure/)
       assert.match(text, /wait again or do independent work/)
       assert.match(text, /Do not re-dispatch or take over solely because[^.\n]*long time/)
       // The old polling-permission wording must be gone.
@@ -163,6 +164,7 @@ test('PTC fanout appears only for the eng-ptc preset', async () => {
     const ptc = ctx.create({ preset: 'eng-ptc' })
     assert.doesNotMatch(textOf(native, 'better-subagent:delegation'), /run_code/)
     assert.match(textOf(ptc, 'better-subagent:delegation'), /dispatch all subagents inside one run_code program/)
+    assert.match(textOf(ptc, 'better-subagent:delegation'), /call wait_agent once per dispatched child/)
     assert.doesNotMatch(textOf(ptc, 'better-subagent:delegation'), /workflow/)
   })
 })
@@ -178,7 +180,7 @@ test('child guard wording is gated by childExitGuard and never mentions jobs', a
     const agent = ctx.create({ preset: 'standard' })
     const text = textOf(agent, 'better-subagent:child-guard')
     assert.match(text, /## Child exit guard/)
-    assert.match(text, /wait_subagent/)
+    assert.match(text, /wait_agent/)
     assert.doesNotMatch(text, /job_output|job_kill/)
   })
 })

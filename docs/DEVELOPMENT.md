@@ -42,7 +42,7 @@
 |---|---|---|
 | `mountSettings` | `/better-subagent/api/*` 路由（+ `/apollo/api/*` 读别名）、行配置页面策略 | `webServer`、`settings` |
 | `mountSubagents` | Codex/Claude llm adapter、`subagent` 路由桥、身份 KV | `tools`、`subagents`、`agents`、`llm`、`storage`、`subprocess`、`workingDirectory` |
-| `mountWaitSubagent` | 宿主工具 `wait_subagent` | `tools`、`subagents`、`agents`、`sessionQuery` |
+| `mountPtcExemption` | 给官方 `wait_agent` 注册 PTC deadline 豁免 | `betterPtc` |
 | `mountChildExitGuard` | `agent/turn-stopping` 上的运行中子代理拦截 | `subagents`、`agents` |
 | `mountPrompt` | `agent/created` 时给该 Agent 的 `agent.ctx.systemPrompt` 注册三个 section | `systemPrompt`、`agents` |
 
@@ -61,28 +61,11 @@
 - 身份 KV（`src/cli-sessions.ts`）：命名空间前缀 `apollo_cli_` + `sha256(profile.dir)[:16]`，version 1，`sessions` 表，`per-record`。**包名变化不重命名/复制/清空**。
 - 权限/模型/effort 与父子归属在启动前失败；缺 CLI 或版本不兼容给可操作诊断，不回退到另一后端。
 
-## 5. wait_subagent 的跨回合判定（`src/wait-subagent.ts`）
+## 5. 官方 wait_agent 的 PTC 豁免（`src/ptc-exemption.ts`）
 
-旧实现的缺陷：`settled` 只按 childId 缓存 `subagent/end`，当同一 child 被续接（新 activation 或 resident 新回合）时会把旧 end 当成本轮完成。
+等待工具不再由本包提供：DSH 0.3.0-rc.1 的官方 `tool-subagent-control` 行注册 `wait_agent`（等调用者收件箱的下一条输入，包括子代理完成通知），标准模式与我们的 eng / eng-ptc 预设都默认带这一行。本包只通过共享的 `dsh-better-ptc` 单例把 `wait_agent` 登记为 deadline 豁免：它在 `run_code` 程序里等待时暂停 elapsed budget，其他绑定照常计时。`wait_agent` 不存在时注册是无害的，服务缺失（无 PTC）时整个挂载是 no-op。
 
-参数先经 `ctx.subagents.resolveName(parent, ref, signal)` 解析：rc.2 的 `list_agents` 和原生 `subagent` 结果都以树内名字为句柄，单个无法匹配的 token 仍按 durable id 处理。解析后再校验是否为当前 Agent 的直接子代理，输出行回显调用方给的名字。
-
-现实现只依据宿主可证明的事实：
-
-1. 监听 `subagent/start` / `subagent/end`，记录每个 child 最近的 activation `runId`；
-2. `status === 'running'` → 继续等待；
-3. 匹配 end：最近一次 end 的 runId 与最近一次 start 相同（或挂载后只见到 end）。不匹配（新 activation）→ 继续等；
-4. 匹配 end 后再读 durable 日志（`ctx.sessionQuery.observeSession(childId)`）：只 fold `inheritedEventCount` 之后的**子代理自有**事件（fork 前缀的父 turn/end、splice 不属于该 child）；
-5. fold `agent/inbox/spliced` 的 `inserted`/`removedCount`/`outcome:'canceled'`，按 target（`next-turn`/`next-step`）维护队列长度：turn claim（`removedCount` 无 outcome）与取消删除都会清掉排队计数；`pending = nextTurn + nextStep > 0`；
-6. 匹配 end + `pending > 0` → 继续等（resident idle child 收到新输入时没有新 `subagent/start`，这是唯一的当前回合证明）；`pending === 0` → done；
-7. durable 不可读：只有原生 `subagent/end.local === false` 的 external provider 可用匹配的 start/end 对 settle；本地 child（即使已不在 registry）仍返回 `could not be confirmed`，不把不可读会话伪报成功；
-8. 无 end 时：`pending > 0` 继续等；不在 registry 且自有日志有 `turn/end` → “已在此次等待前结束”的说明（不是旧 done）；30s 启动宽限后仍无法证明 → not-started/不可确认行。
-
-`observeSession` 是异步边界：读取返回后必须重新检查 live running，并确认 start/end 记录仍是读取前的同一代（事件每次替换记录对象，即使 runId 相同也能识别新的 end）。跨代读取不参与完成判断，由现有 250ms poller 重读；不立即循环重试。否则新回合在读取期间 claim 掉 pending 后，会被旧 end 误判为 done。
-
-输出行保持旧契约：done/timeout/aborted/not-started/不可确认；正文交给框架 settlement notice，工具不碰父代理 inbox。
-
-回归测试：`tests/wait-subagent.test.mjs` 构造「旧 end → 新 start + 排队 idle → running → 新 end」与「同一 run 内 turn 结束后又有 splice」；另通过真实 `installWaitTool` 注册 seam 的 deferred `observeSession`，覆盖读取挂起期间的新 activation / 无新 start 的 resident running + claim，以及 start/end 换代后 idle 的旧日志快照。
+提示词不再声称必须用某个自定义工具等待：只剩等待时可以结束回合（完成通知会开新回合），需要回合继续时调用 `wait_agent`；超时不是失败，继续等或做独立工作。
 
 ## 6. 子代理退出守卫（`src/child-exit-guard.ts`）
 
@@ -100,7 +83,7 @@
 |---|---|---|---|
 | `better-subagent:delegation` | 60 | `delegation.prompt` | 委派纪律（含等待纪律）+ fast/quality 分档；preset 以 `ptc` 结尾时追加 run_code fanout 规则 |
 | `better-subagent:child-guard` | 70 | `childExitGuard` | 运行中子代理退出守卫措辞 |
-| `better-subagent:cli-subagents` | 80 | 路由范围 + 至少一个后端 enabled | 旧 CLI 目录内容（provider、后台、send_message/wait_subagent/list_agents/interrupt_agent、模型/effort 目录） |
+| `better-subagent:cli-subagents` | 80 | 路由范围 + 至少一个后端 enabled | 旧 CLI 目录内容（provider、后台、send_message/wait_agent/list_agents/interrupt_agent、模型/effort 目录） |
 
 preset 解析优先 `agentPresets.composedPreset(agent.ctx)`，回退 `sessionProjections`/session header；文本是函数，按活配置每次请求渲染。Apollo 的 PRINCIPLES、工作流 skills、job/general guard 文本不在此处。
 

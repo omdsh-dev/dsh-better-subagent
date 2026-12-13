@@ -80,7 +80,7 @@ test('running direct child → one steer notice with id, label and wait guidance
     assert.match(text, /child-1/)
     assert.match(text, /探索仓库/)
     assert.doesNotMatch(text, /child-2/)
-    assert.match(text, /wait_subagent/)
+    assert.match(text, /wait_agent/)
     assert.match(text, /send_message/)
     // Child-only guard: no background-job instructions.
     assert.doesNotMatch(text, /job_output|job_kill|background job/)

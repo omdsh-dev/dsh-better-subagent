@@ -11,7 +11,8 @@
 #
 # The row registers, in one host-plane plugin:
 #   - the Codex/Claude CLI llm adapters and the subagent routing bridge;
-#   - the `wait_subagent` tool and the subagents-only child exit guard;
+#   - the PTC deadline exemption for the official `wait_agent` tool and the
+#     subagents-only child exit guard;
 #   - the subagent-specific prompt sections (delegation, model tiers, PTC
 #     fanout, CLI catalog, child guard);
 #   - the read-only API /better-subagent/api/* (plus /apollo/api/* read

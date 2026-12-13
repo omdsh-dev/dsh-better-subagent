@@ -41,17 +41,17 @@ const DELEGATION_HEAD = `## Delegation
 - Delegate read-only, parallelizable, stateless investigation by default instead of trying it in the main thread first; when a new unknown appears mid-task and 1–2 rounds of digging do not converge, delegate it.
 - Implementation chunks with non-overlapping write scopes can run in parallel; keep linear work, tightly coupled changes, and debugging that needs live state in the main thread.`
 
-const FANOUT_PTC = '- For repeated same-shaped work, dispatch all subagents inside one run_code program, then collect them with wait_subagent.'
+const FANOUT_PTC = '- For repeated same-shaped work, dispatch all subagents inside one run_code program, then call wait_agent once per dispatched child so the program holds until their completion notices arrive; that wait is exempt from the run_code deadline.'
 
-const DELEGATION_TAIL = `- Waiting for delegated subagents is done with wait_subagent only: do independent work first, then pass every subagent name (or durable id) you need to a single wait_subagent call and let it block. Do not end the turn to wait for a notification unless nothing else is left to do.
-- list_agents shows the tree with names; send_message targets a name, and wait_subagent accepts the name returned by subagent.
+const DELEGATION_TAIL = `- Waiting for delegated subagents is done with wait_agent: do independent work first, then call it when only their results remain. It blocks until new input (a completion notice, an agent message, or user steering) arrives or the timeout expires; the input itself is delivered after the current tool call finishes. When only waiting remains, ending the turn is also fine: the completion notice starts a new turn.
+- list_agents shows the tree with names; send_message targets a name. wait_agent takes only timeout_ms, so it waits for the next input rather than a named child.
 - send_message is for new information or a correction, never for asking about progress, nudging, or checking in. Do not poll list_agents in place of waiting, and do not interrupt_agent a normally running subagent; intervene only for substantive new information, a clear failure or blockage, or a user request to stop.
-- A wait_subagent timeout while a subagent is still running is not a failure: wait again or do independent work. Do not re-dispatch or take over solely because it is taking a long time.
+- A wait_agent timeout while a subagent is still running is not a failure: wait again or do independent work. Do not re-dispatch or take over solely because it is taking a long time.
 - The main agent owns integration, review, and final verification. Subagent reports are leads, not evidence: check the actual changes yourself.
 - When a subagent ends in an error or empty result, read why, fix the cause, and re-dispatch once; take over in the main thread only if it fails again without an external blocker, and say why.`
 
 const CHILD_EXIT_GUARD = `## Child exit guard
-- If direct subagents are still running when the turn would end, the system injects a reminder and the turn continues. Wait for them with wait_subagent, then finish; interrupting the turn (Esc) always passes through.`
+- If direct subagents are still running when the turn would end, the system injects a reminder and the turn continues. Wait for them with wait_agent, then finish; interrupting the turn (Esc) always passes through.`
 
 /** One tier as model-facing argument text; an unset tier inherits the parent route. */
 export function renderTier(tier: TierConfig | undefined) {
@@ -89,7 +89,7 @@ export function renderCliCatalog(config: unknown) {
   return [
     'Better Subagent CLI subagents: subagent also accepts provider="codex" or provider="claude"; model and reasoning_effort default to Better Subagent settings (list_subagent_models with that provider shows allowed values).',
     'They always run in the background, start in cwd (default: current directory) with permissions from Better Subagent settings; subagent_fork and agent_preset are unsupported.',
-    'Control them through list_agents names with send_message; wait_subagent accepts the name returned by subagent, and interrupt_agent is disabled in the engineering presets.',
+    'Control them through list_agents names with send_message; their completion notices wake wait_agent, and interrupt_agent is disabled in the engineering presets.',
     catalog,
   ].join('\n')
 }

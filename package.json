@@ -1,7 +1,7 @@
 {
   "name": "@oh-my-dsh/dsh-better-subagent",
-  "version": "0.5.8",
-  "description": "Standalone DSH plugin: Codex/Claude continuable CLI subagents, wait_subagent, child exit guard and model tiers. TypeScript sources compiled to ESM.",
+  "version": "0.5.9",
+  "description": "Standalone DSH plugin: Codex/Claude continuable CLI subagents, wait_agent PTC deadline exemption, child exit guard and model tiers. TypeScript sources compiled to ESM.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -56,7 +56,7 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "~3.20.0",
-    "dsh-better-ptc": "0.2.5"
+    "dsh-better-ptc": "0.2.6"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.2.0",
@@ -65,7 +65,6 @@
     "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1 <0.4.0",
     "@deepseek-ai/dsh-session": ">=0.3.0-rc.1 <0.4.0",
     "@deepseek-ai/dsh-session-projection": ">=0.3.0-rc.1 <0.4.0",
-    "@deepseek-ai/dsh-session-query": ">=0.3.0-rc.1 <0.4.0",
     "@deepseek-ai/dsh-storage": ">=0.3.0-rc.1 <0.4.0",
     "@deepseek-ai/dsh-storage-json": ">=0.3.0-rc.1 <0.4.0",
     "@deepseek-ai/dsh-subagent": ">=0.3.0-rc.1 <0.4.0",
@@ -84,7 +83,6 @@
     "@deepseek-ai/dsh-llm": "0.3.0-rc.1",
     "@deepseek-ai/dsh-session": "0.3.0-rc.1",
     "@deepseek-ai/dsh-session-projection": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-session-query": "0.3.0-rc.1",
     "@deepseek-ai/dsh-settings": "0.3.0-rc.1",
     "@deepseek-ai/dsh-storage": "0.3.0-rc.1",
     "@deepseek-ai/dsh-storage-json": "0.3.0-rc.1",

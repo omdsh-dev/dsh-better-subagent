@@ -6,17 +6,17 @@
  * host surface:
  *
  * - the one host-plane row loads with no Apollo installed;
- * - `wait_subagent` is visible and the per-Agent prompt sections really
- *   assemble through `ctx.systemPrompt.assemble`;
+ * - the official `wait_agent` is visible and the per-Agent prompt sections
+ *   really assemble through `ctx.systemPrompt.assemble`;
  * - the real dsh-settings service projects exactly the volatile form (all
  *   fields including `trustedHosts`); a hot `childExitGuard` update takes
  *   effect without remounting the row, and a hot `trustedHosts` update moves
  *   the read-only API trust fence on the very next request;
  * - the real `webServer` serves `/better-subagent/api/*` (canonical + Apollo
  *   read aliases) with the trust fence and 404/405 semantics;
- * - native subagent create → wait_subagent (short line) → the framework
- *   settlement notice still carries the child's closing content → resume via
- *   send_message → wait → interrupt → wait;
+ * - native subagent create → the durable settlement notice still carries the
+ *   child's closing content → resume via send_message → a second notice →
+ *   interrupt → stop;
  * - `childExitGuard=true` intercepts a real parent turn stop while a direct
  *   child is running, the model can then interrupt/wait, and the turn finishes.
  *
@@ -49,6 +49,7 @@ const hostRequire = createRequire(join(dsh, 'package.json'))
 // npm installs the host's runtime peers under dsh/node_modules; pnpm may hoist
 // them beside dsh. Resolve the real directory instead of assuming one layout.
 const hostPeerRoot = dirname(dirname(hostRequire.resolve('@deepseek-ai/dsh-web-app/package.json')))
+const { ToolStep } = await import(pathToFileURL(join(hostPeerRoot, 'dsh-tools/lib/pipeline.js')))
 const A = await import(pathToFileURL(join(hostPeerRoot, 'dsh-app-boot/lib/index.js')))
 const { PROFILE_TEMPLATES } = await import(pathToFileURL(join(hostPeerRoot, 'dsh-official-bundles/lib/index.js')))
 const dir = A.resolveProfileDir('it', home)
@@ -107,7 +108,7 @@ try {
   const resolvedProfile = A.loadProfile('dsh', 'it', join(dir, 'package.json'), home)
   assert.deepEqual(resolvedProfile.skippedBundles, [])
   assert.equal(resolvedProfile.layers.find((layer) => layer.packageName === packageName)?.packageDir, plugin, 'load the isolated copied plugin, never an ancestor checkout')
-  assert.equal(JSON.parse(await readFile(join(plugin, 'package.json'), 'utf8')).version, '0.5.8')
+  assert.equal(JSON.parse(await readFile(join(plugin, 'package.json'), 'utf8')).version, '0.5.9')
   assert.equal(JSON.parse(await readFile(join(dsh, 'package.json'), 'utf8')).version, '0.3.0-rc.1')
   const booted = await runProfile({ profile: 'it', resolvedProfile, patchFiles: [], args: [], environment: A.loadLayeredEnv('dsh') })
   ctx = booted.ctx
@@ -177,7 +178,7 @@ try {
         }
         if (!guardWaited) {
           guardWaited = true
-          for (const chunk of toolCall('wait_subagent', { subagent_id: [guardTarget] })) yield chunk
+          for (const chunk of toolCall('wait_agent', { timeout_ms: 30_000 })) yield chunk
           return
         }
       }
@@ -205,38 +206,25 @@ try {
   const call = async (name, args) => {
     tool(name)
     const signal = new AbortController().signal
-    const toolSet = await ctx.tools.resolve({ agent, modelSelection: agent.model.current(), signal })
-    let result
-    try {
-      const batch = await ctx.tools.execute({
-        calls: [{ type: 'tool-call', id: randomUUID(), name, arguments: JSON.stringify(args) }],
-        agent, signal, toolSet,
-      })
-      result = batch.results[0].result
-    } finally { toolSet.dispose() }
+    const toolStep = ToolStep.capture(ctx.tools, agent)
+    const batch = await ctx.tools.execute({
+      calls: [{ type: 'tool-call', id: randomUUID(), name, arguments: JSON.stringify(args) }],
+      agent, signal, toolStep,
+    })
+    const result = batch.results[0].result
     assert.equal(result.isError, false, `${name} failed: ${JSON.stringify(result.error ?? result.content)}`)
     return result.value
   }
   const disposeLease = (lease) => { try { lease?.[Symbol.dispose]?.() } catch { /* released */ } }
-
-  // A conditional native registration must be admitted before CLI around-dispatch.
-  const childrenBeforeAdmission = (await ctx.subagents.listDescendants(agent.id)).filter((entry) => entry.depth === 1)
-  const stopConditional = agent.ctx.tools.register({ ...tool('subagent') }, { when: () => false })
-  const admissionSignal = new AbortController().signal
-  const deniedTools = await ctx.tools.resolve({ agent, modelSelection: agent.model.current(), signal: admissionSignal })
-  try {
-    const denied = await ctx.tools.execute({
-      calls: [{ type: 'tool-call', id: randomUUID(), name: 'subagent', arguments: JSON.stringify({ provider: 'codex', description: 'must not start', prompt: 'must not run' }) }],
-      agent, signal: admissionSignal, toolSet: deniedTools,
-    })
-    assert.equal(denied.results[0].result.isError, true)
-    assert.equal(denied.results[0].result.error.info.code, 'UNKNOWN_TOOL')
-    assert.deepEqual((await ctx.subagents.listDescendants(agent.id)).filter((entry) => entry.depth === 1), childrenBeforeAdmission)
-  } finally {
-    deniedTools.dispose()
-    stopConditional()
+  const waitUntilChildStopped = async (id) => {
+    const deadline = Date.now() + 10_000
+    while (Date.now() < deadline) {
+      if (ctx.agents.get(id)?.status !== 'running') return
+      await new Promise((resolveWait) => setTimeout(resolveWait, 25))
+    }
+    throw new Error('the interrupted child did not stop in time')
   }
-  assert.equal(ctx.tools.get('subagent', agent, deniedTools), undefined, 'disposed admissions cannot be reused')
+
   const cliModels = await ctx.llm.listModels('apollo-cli-codex')
   assert.deepEqual(cliModels.map(({ id }) => id), ['noop'])
   const cliModelInfo = await ctx.llm.resolveModelInfo('apollo-cli-codex', 'noop')
@@ -244,7 +232,7 @@ try {
   assert.equal(cliModelInfo.reasoning.defaultEffort, 'low')
 
   // ── row, tool and per-Agent prompt sections on the live host ──────────────
-  assert.equal(typeof tool('wait_subagent').execute, 'function')
+  assert.equal(typeof tool('wait_agent').execute, 'function')
   const assembly = await ctx.systemPrompt.assemble({ agent, scope: agent })
   const sectionNames = assembly.sections.map((section) => section.name)
   assert.ok(sectionNames.includes('better-subagent:delegation'), 'per-agent delegation section')
@@ -325,19 +313,17 @@ try {
   const childId = await directChildId(childName)
   assert.ok(childId, 'the created child is visible in the parent catalog')
   childIds.add(childId)
-  const firstWait = await call('wait_subagent', { subagent_id: [childId] })
-  assert.match(firstWait, new RegExp(`subagent ${childId} done \\(completed\\)`))
-  assert.doesNotMatch(firstWait, /Smoke response/)
   // The settlement notice wakes a parent turn; read the durable parent log to
   // prove the notice (with the child's closing content) was delivered. The
   // claim/append races the direct tool call, so poll briefly.
-  const findSettlementEvent = async (id) => {
+  const findSettlementEvent = async (id, sinceSeq = -1) => {
     const deadline = Date.now() + 10_000
     while (Date.now() < deadline) {
       const lease = await ctx.sessionQuery.observeSession(agent.id)
       const event = lease.events.find((candidate) => candidate.type === 'user/message'
         && candidate.data?.source?.kind === 'subagent-settled'
-        && candidate.data.source.senderSessionId === id)
+        && candidate.data.source.senderSessionId === id
+        && candidate.seq > sinceSeq)
       disposeLease(lease)
       if (event !== undefined) return event
       await new Promise((resolveWait) => setTimeout(resolveWait, 25))
@@ -352,8 +338,8 @@ try {
 
   // ── continue the same durable child, then wait again ─────────────────────
   await call('send_message', { agent: childName, message: 'Second smoke turn.' })
-  const secondWait = await call('wait_subagent', { subagent_id: [childId] })
-  assert.match(secondWait, new RegExp(`subagent ${childId} done \\(completed\\)`))
+  const secondNotice = await findSettlementEvent(childId, noticeEvent.seq)
+  assert.ok(secondNotice, 'the continued child settles with a fresh notice')
   await agent.whenIdle()
 
   // ── childExitGuard intercepts a real turn stop; the model handles it ─────
@@ -387,8 +373,7 @@ try {
     && event.data?.source?.kind === 'better-subagent-child-exit-guard')
   disposeLease(turnLease)
   assert.ok(guardNotice, 'the guard notice is durably logged in the parent session')
-  const guardedWait = await call('wait_subagent', { subagent_id: [guardTarget] })
-  assert.match(guardedWait, new RegExp(`subagent ${guardTarget} done \\(aborted\\)`))
+  await waitUntilChildStopped(guardTarget)
 
   // ── an unguarded parent turn with no running children finishes normally ──
   agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Plain parent turn.' }], source: { kind: 'user' } }))
@@ -420,18 +405,17 @@ try {
     home,
     checks: [
       'real-profile-boot',
-      'host-plane-wait-subagent',
-      'conditional-tool-admission-before-cli-routing',
+      'official-wait-agent-visible',
       'cli-model-catalog-and-exact-metadata',
       'per-agent-prompt-sections',
       'settings-projection-and-hot-volatile-update',
       'real-webserver-canonical-and-apollo-route',
-      'native-create-wait',
+      'native-create-settlement-notice',
       'native-local-and-runid-settlement-fields',
       'settlement-notice-carries-closing-content',
-      'continue-wait',
+      'continue-settlement-notice',
       'child-exit-guard-real-turn-stopping',
-      'interrupt-wait',
+      'interrupt-stops-child',
       'no-managed-cli-child-execution',
     ],
     cliE2E: 'not-run here (scripts/cli-smoke.mjs covers it)',

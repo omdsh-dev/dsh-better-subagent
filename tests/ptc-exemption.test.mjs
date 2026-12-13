@@ -1,9 +1,9 @@
-/** Unit tests for the wait_subagent PTC exemption registration. */
+/** Unit tests for the official wait_agent PTC exemption registration. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mountPtcExemption } from '../lib/ptc-exemption.js'
 
-test('registers wait_subagent with the shared betterPtc service', () => {
+test('registers wait_agent with the shared betterPtc service', () => {
   const calls = []
   const effects = []
   mountPtcExemption({
@@ -23,11 +23,11 @@ test('registers wait_subagent with the shared betterPtc service', () => {
       })
     },
   })
-  assert.deepEqual(calls, [['betterPtc'], 'wait_subagent'])
+  assert.deepEqual(calls, [['betterPtc'], 'wait_agent'])
   assert.equal(effects.length, 2)
   assert.match(effects[0], /PTC deadline exemption/)
   effects[1]()
-  assert.deepEqual(calls, [['betterPtc'], 'wait_subagent', 'dispose'])
+  assert.deepEqual(calls, [['betterPtc'], 'wait_agent', 'dispose'])
 })
 
 test('missing inject and missing service are safe no-ops', () => {

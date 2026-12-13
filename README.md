@@ -27,7 +27,7 @@
 ## 它做什么
 
 - Codex / Claude CLI 适配器
-- `wait_subagent` 等待续接
+- 官方 `wait_agent` 的 PTC deadline 豁免
 - 运行中子代理退出守卫
 - 模型分档、路由与子代理提示词
 
@@ -42,10 +42,10 @@
 
 ```sh
 # 只安装这个插件
-dsh plugin --profile <profile> add @oh-my-dsh/dsh-better-subagent@0.5.8
+dsh plugin --profile <profile> add @oh-my-dsh/dsh-better-subagent@0.5.9
 
 # 或安装 Better DSH（会自动带上所有独立插件）
-dsh plugin --profile <profile> add dsh-better-dsh@0.11.7
+dsh plugin --profile <profile> add dsh-better-dsh@0.12.4
 ```
 
 > 安装 / 升级 / 换包后必须重启对应 profile；只刷新网页不够。
@@ -55,9 +55,9 @@ dsh plugin --profile <profile> add dsh-better-dsh@0.11.7
 | | |
 |---|---|
 | 稳定行 id | `dsh-better-subagent` |
-| 入口 / 工具 | `wait_subagent` · `/better-subagent/api/*` · 子代理设置页 |
+| 入口 / 工具 | 官方 `wait_agent` 豁免 · `/better-subagent/api/*` · 子代理设置页 |
 | 设置 | `childExitGuard`、`delegation.prompt`、`tiers.*`、两个 CLI 后端、`trustedHosts` |
-| npm 包 | `@oh-my-dsh/dsh-better-subagent@0.5.8` |
+| npm 包 | `@oh-my-dsh/dsh-better-subagent@0.5.9` |
 | 仓库 | https://github.com/omdsh-dev/dsh-better-subagent |
 
 ## 设置

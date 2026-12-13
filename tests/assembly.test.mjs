@@ -26,7 +26,7 @@ const patch = () => yaml.load(readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8
 test('manifest identity: scoped name, version, Apache-2.0, repository, publish config', () => {
   const m = manifest()
   assert.equal(m.name, PACKAGE_NAME)
-  assert.equal(m.version, '0.5.8')
+  assert.equal(m.version, '0.5.9')
   assert.equal(m.license, 'Apache-2.0')
   assert.equal(m.type, 'module')
   assert.equal(m.main, 'lib/index.js')
@@ -56,7 +56,7 @@ test('manifest: TypeScript build, schemastery dependency, peer ranges, dev test 
   assert.equal(m.scripts.prepare, 'npm run build')
   assert.equal(m.scripts.test, 'node --test')
   assert.equal(m.dependencies['@deepseek-ai/schemastery'], '~3.20.0')
-  assert.equal(m.dependencies['dsh-better-ptc'], '0.2.5')
+  assert.equal(m.dependencies['dsh-better-ptc'], '0.2.6')
   for (const [name, range] of Object.entries(m.peerDependencies)) {
     if (name === 'react') assert.equal(range, '^19.3.1')
     else if (name === '@deepseek-ai/cordis') assert.equal(range, '~4.2.0')
@@ -133,7 +133,7 @@ test('client half: closure id equals the package name and all six row config key
 })
 
 test('host sources never import Apollo or a design-spec path', () => {
-  for (const file of ['lib/index.js', 'lib/config.js', 'lib/settings.js', 'lib/panel.js', 'lib/subagents.js', 'lib/wait-subagent.js', 'lib/child-exit-guard.js', 'lib/prompt.js']) {
+  for (const file of ['lib/index.js', 'lib/config.js', 'lib/settings.js', 'lib/panel.js', 'lib/subagents.js', 'lib/child-exit-guard.js', 'lib/prompt.js']) {
     const source = readFileSync(join(ROOT, file), 'utf8')
     assert.doesNotMatch(source, /from\s+'@menghuan1918\/dsh-apollo/, file)
     assert.doesNotMatch(source, /docs\/specs/, file)

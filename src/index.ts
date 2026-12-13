@@ -6,7 +6,7 @@
  * - read-only `/better-subagent/api/*` routes (+ `/apollo/api/*` read aliases);
  * - Codex/Claude managed llm adapters and the `subagent` routing bridge over the
  *   native subagent registry (no second spawn/fork registry);
- * - the host-plane `wait_subagent` tool;
+ * - the PTC deadline exemption for the official `wait_agent` tool;
  * - the running-direct-child exit guard; and
  * - the per-Agent prompt sections (delegation, tiers, PTC fanout, CLI catalog,
  *   child-guard wording).
@@ -22,7 +22,6 @@ import { mountPrompt } from './prompt.js'
 import { mountPtcExemption } from './ptc-exemption.js'
 import { mountSettings } from './settings.js'
 import { mountSubagents } from './subagents.js'
-import { mountWaitSubagent } from './wait-subagent.js'
 
 export { Config } from './config.js'
 
@@ -37,7 +36,6 @@ export const name = 'dsh-better-subagent'
 export function apply(ctx: Context, config: unknown) {
   mountSettings(ctx, config)
   mountSubagents(ctx, config)
-  mountWaitSubagent(ctx, config)
   mountPtcExemption(ctx)
   mountChildExitGuard(ctx, config)
   mountPrompt(ctx, config)

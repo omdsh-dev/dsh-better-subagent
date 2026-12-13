@@ -1,6 +1,5 @@
 import type { SettingsForms } from '@deepseek-ai/dsh-settings'
 import type { WebServer } from '@deepseek-ai/dsh-host-webserver'
-import type { SessionQueryEngine } from '@deepseek-ai/dsh-session-query'
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
 import type { WorkingDirectoryService } from '@deepseek-ai/dsh-working-directory'
 import type { Storage } from '@deepseek-ai/dsh-storage'
@@ -8,7 +7,6 @@ import type { Storage } from '@deepseek-ai/dsh-storage'
 /** Only the capabilities consumed by this plugin, backed by public host types. */
 export interface SettingsHost extends Pick<SettingsForms, 'configure'> {}
 export interface WebServerHost extends Pick<WebServer, 'register'> {}
-export interface SessionQueryHost extends Pick<SessionQueryEngine, 'observeSession'> {}
 export interface SubprocessHost extends Pick<SubprocessRuntime, 'resolveExecutable' | 'spawn'> {}
 export interface WorkingDirectoryHost extends Pick<WorkingDirectoryService, 'ensure'> {}
 export interface StorageHost extends Pick<Storage, 'backend'> {}
