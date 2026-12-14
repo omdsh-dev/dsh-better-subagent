@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
+  <title id="title">@oh-my-dsh/dsh-better-subagent — 把 Codex / Claude CLI 接成可续接子代理</title>
+  <desc id="desc">统一模型分档、外部 CLI 路由、官方 wait_agent 超时豁免与运行中子代理守卫。</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#444C56"/></marker>
+    <marker id="arrBrand" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#58B4E8"/></marker>
+    <marker id="arrGoal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#34D399"/></marker>
+    <marker id="arrSub" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#A78BFA"/></marker>
+    <marker id="arrPtc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#22D3EE"/></marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="1279" height="419" rx="16" fill="#0D1117" stroke="#2D333B" stroke-width="1"/>
+  <rect x="48" y="44" width="240" height="28" rx="14" fill="#201936" stroke="#3E3169" stroke-width="1"/>
+  <circle cx="62" cy="58" r="4" fill="#A78BFA"/>
+  <text x="74" y="58" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12.5" font-weight="600" fill="#A78BFA" text-anchor="start" dominant-baseline="central">Better DSH 生态插件</text>
+  <text x="48" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="34" font-weight="700" fill="#F0F6FC" text-anchor="start" dominant-baseline="central">@oh-my-dsh/dsh-better-subagent</text>
+  <text x="48" y="174" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="24" font-weight="700" fill="#A78BFA" text-anchor="start" dominant-baseline="central">把 Codex / Claude CLI 接成可续接子代理</text>
+  <text x="48" y="214" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="15" font-weight="400" fill="#9BA7B4" text-anchor="start" dominant-baseline="central">统一模型分档、外部 CLI 路由、官方 wait_agent 超时豁免与运行中子代理守卫。</text>
+  <rect x="48" y="266" width="560" height="40" rx="9" fill="#090D12" stroke="#30363D" stroke-width="1"/>
+  <text x="64" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="600" fill="#8B949E" text-anchor="start" dominant-baseline="central">$</text>
+  <text x="78" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="500" fill="#79C0FF" text-anchor="start" dominant-baseline="central">dsh plugin --profile &lt;profile&gt; add @oh-my-dsh/dsh-better-subagent</text>
+  <text x="48" y="344" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="400" fill="#7D8998" text-anchor="start" dominant-baseline="central">支持独立安装 · 也可随 dsh-better-dsh 整套装配 · DSH 0.3.0-rc.1</text>
+  <rect x="648" y="44" width="584" height="332" rx="14" fill="#161B22" stroke="#2D333B" stroke-width="1"/>
+  <text x="674" y="78" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="600" fill="#7D8998" text-anchor="start" dominant-baseline="central">多后端子代理协同视图</text>
+  <rect x="674" y="108" width="254" height="114" rx="10" fill="#201936" stroke="#3E3169" stroke-width="1"/>
+  <rect x="690" y="124" width="102" height="24" rx="12" fill="#161B22" stroke="#3E3169" stroke-width="1"/>
+  <text x="741" y="136" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="11.5" font-weight="600" fill="#A78BFA" text-anchor="middle" dominant-baseline="central">模型分档路由</text>
+  <text x="690" y="168" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="600" fill="#F0F6FC" text-anchor="start" dominant-baseline="central">fast · 速查探索与批量读</text>
+  <text x="690" y="196" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="600" fill="#F0F6FC" text-anchor="start" dominant-baseline="central">quality · 复杂重构与评审</text>
+  <rect x="944" y="108" width="262" height="114" rx="10" fill="#1C2128" stroke="#2D333B" stroke-width="1"/>
+  <rect x="960" y="124" width="126" height="24" rx="12" fill="#161B22" stroke="#2D333B" stroke-width="1"/>
+  <text x="1023" y="136" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="11.5" font-weight="600" fill="#F0F6FC" text-anchor="middle" dominant-baseline="central">CLI 外部专才接入</text>
+  <text x="960" y="168" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="500" fill="#F0F6FC" text-anchor="start" dominant-baseline="central">Codex CLI · 沙箱权限可控</text>
+  <text x="960" y="196" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="500" fill="#F0F6FC" text-anchor="start" dominant-baseline="central">Claude CLI · 独立权限档位</text>
+  <rect x="674" y="240" width="532" height="110" rx="10" fill="#1C2128" stroke="#2D333B" stroke-width="1"/>
+  <text x="692" y="268" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="14.5" font-weight="600" fill="#F0F6FC" text-anchor="start" dominant-baseline="central">原生体验无缝融合</text>
+  <text x="692" y="298" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start" dominant-baseline="central">• 直接复用 DSH 原生 subagent / send_message / wait_agent 工具</text>
+  <text x="692" y="326" font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="400" fill="#9BA7B4" text-anchor="start" dominant-baseline="central">• CLI 子代理支持多轮续接（send_message 继续追问），支持运行中退场守卫</text>
+</svg>
