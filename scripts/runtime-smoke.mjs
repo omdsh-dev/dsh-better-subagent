@@ -109,7 +109,7 @@ try {
   assert.deepEqual(resolvedProfile.skippedBundles, [])
   assert.equal(resolvedProfile.layers.find((layer) => layer.packageName === packageName)?.packageDir, plugin, 'load the isolated copied plugin, never an ancestor checkout')
   assert.equal(JSON.parse(await readFile(join(plugin, 'package.json'), 'utf8')).version, '0.5.9')
-  assert.equal(JSON.parse(await readFile(join(dsh, 'package.json'), 'utf8')).version, '0.3.0-rc.1')
+  assert.match(JSON.parse(await readFile(join(dsh, 'package.json'), 'utf8')).version, /^0\.4\.0(?:-|$)/)
   const booted = await runProfile({ profile: 'it', resolvedProfile, patchFiles: [], args: [], environment: A.loadLayeredEnv('dsh') })
   ctx = booted.ctx
 
